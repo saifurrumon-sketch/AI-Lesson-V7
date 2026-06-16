@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Lesson – Smart Screenshot Reply Generator</title>
+<meta name="description" content="Upload any screenshot and get an instant, accurate AI-generated reply. Powered by AI Lesson.">
+
+<!-- PWA Manifest -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#5B4FE9">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="AI Lesson">
+<link rel="apple-touch-icon" href="https://placehold.co/192x192/5B4FE9/ffffff?text=AI">
+
+<script>
+// Inline manifest so everything works from a single HTML file
+(function() {
+  const manifest = {
+    name: "AI Lesson",
+    short_name: "AI Lesson",
+    description: "Upload any screenshot and get an instant AI-generated reply.",
+    start_url: "./",
+    display: "standalone",
+    background_color: "#F7F6F2",
+    theme_color: "#5B4FE9",
+    orientation: "portrait",
+    icons: [
+      {
+        src: "https://placehold.co/192x192/5B4FE9/ffffff?text=AI",
+        sizes: "192x192",
+        type: "image/png",
+        purpose: "any maskable"
+      },
+      {
+        src: "https://placehold.co/512x512/5B4FE9/ffffff?text=AI",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "any maskable"
+      }
+    ]
+  };
+  const blob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('link');
+  link.rel = 'manifest';
+  link.href = url;
+  document.currentScript.parentNode.appendChild(link);
+
+  // Register service worker for offline support
+  if ('serviceWorker' in navigator) {
+    const swCode = `
+      const CACHE = 'ai-lesson-v1';
+      self.addEventListener('install', e => {
+        e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/'])));
+      });
+      self.addEventListener('fetch', e => {
+        e.respondWith(
+          caches.match(e.request).then(r => r || fetch(e.request))
+        );
+      });
+    `;
+    const swBlob = new Blob([swCode], {type: 'application/javascript'});
+    const swUrl = URL.createObjectURL(swBlob);
+    navigator.serviceWorker.register(swUrl).catch(() => {});
+  }
+})();
+</script>
+
+<!-- Google AdSense placeholder -->
+<!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap');
+
+  :root {
+    --ink:      #1A1612;
+    --bg:       #E8E2D8;
+    --surface:  #F2EDE4;
+    --mid:      #D6CDBF;
+    --muted:    #7A7168;
+    --accent:   #2563A8;
+    --accent2:  #5B8FD4;
+    --glow:     rgba(37,99,168,0.14);
+    --danger:   #C0392B;
+    --success:  #1A9B72;
+    --radius:   14px;
+    --shadow:   0 4px 28px rgba(26,22,18,0.10);
+  }
+
+  /* logo */
+  .logo-img { height: 34px; width: auto; object-fit: contain; }
+
+  /* hero h1 uppercase */
+  .hero h1 { text-transform: uppercase; letter-spacing: 1px; }
+
+  /* privacy / terms pages */
+  #privacy-page, #terms-page { display: none; }
+  #privacy-page.active, #terms-page.active { display: block; }
+  .legal-wrap { max-width: 760px; margin: 0 auto; padding: 52px 28px 80px; }
+  .legal-wrap h2 { font-family:'Sora',sans-serif; font-size:1.7rem; font-weight:700; margin-bottom:6px; }
+  .legal-date { color:var(--muted); font-size:.82rem; margin-bottom:32px; }
+  .legal-wrap h3 { font-family:'Sora',sans-serif; font-size:1rem; font-weight:600; margin:24px 0 8px; color:var(--accent); }
+  .legal-wrap p { font-size:.93rem; line-height:1.75; color:#3a352e; margin-bottom:10px; }
+  .legal-wrap ul { padding-left:20px; margin-bottom:10px; }
+  .legal-wrap ul li { font-size:.93rem; line-height:1.75; color:#3a352e; margin-bottom:4px; }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── TOPBAR ── */
+  #topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 900;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 28px;
+    height: 62px;
+    background: rgba(232,226,216,0.90);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--mid);
+  }
+  .logo {
+    font-family: 'Sora', sans-serif;
+    font-weight: 700; font-size: 1.25rem;
+    color: var(--ink); letter-spacing: -0.3px;
+    display: flex; align-items: center; gap: 8px;
+    text-decoration: none;
+  }
+  .logo-dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; }
+
+  /* hamburger */
+  #hamburger {
+    width: 36px; height: 36px;
+    display: flex; flex-direction: column; justify-content: center; gap: 5px;
+    cursor: pointer; padding: 4px; border-radius: 8px;
+    transition: background .2s;
+  }
+  #hamburger:hover { background: var(--mid); }
+  #hamburger span {
+    display: block; height: 2px; background: var(--ink);
+    border-radius: 2px; transition: all .3s;
+  }
+  #hamburger.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  #hamburger.open span:nth-child(2) { opacity: 0; }
+  #hamburger.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+  /* ── DRAWER ── */
+  #drawer {
+    position: fixed; top: 62px; right: -280px; width: 260px;
+    height: calc(100vh - 62px);
+    background: var(--surface);
+    border-left: 1px solid var(--mid);
+    box-shadow: -8px 0 32px rgba(13,15,26,0.08);
+    z-index: 800;
+    transition: right .3s cubic-bezier(.4,0,.2,1);
+    padding: 24px 0;
+    overflow-y: auto;
+  }
+  #drawer.open { right: 0; }
+  .drawer-label {
+    font-size: .7rem; font-weight: 600; letter-spacing: 1.2px;
+    color: var(--muted); text-transform: uppercase;
+    padding: 0 20px 8px;
+  }
+  .drawer-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 20px; cursor: pointer;
+    font-size: .95rem; font-weight: 500;
+    color: var(--ink);
+    transition: background .15s, color .15s;
+    border-radius: 0;
+    user-select: none;
+  }
+  .drawer-item:hover { background: var(--bg); color: var(--accent); }
+  .drawer-item.active { background: var(--glow); color: var(--accent); }
+  .drawer-sep { height: 1px; background: var(--mid); margin: 12px 20px; }
+  .drawer-icon { font-size: 1rem; opacity: .7; }
+
+  /* dynamic feature items */
+  .drawer-feature {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 20px; cursor: pointer;
+    font-size: .9rem; font-weight: 400;
+    color: var(--ink);
+    transition: background .15s;
+  }
+  .drawer-feature:hover { background: var(--bg); }
+
+  /* ── PAGES ── */
+  .page { display: none; min-height: calc(100vh - 62px); padding-top: 62px; }
+  .page.active { display: block; }
+
+  /* ── HOME ── */
+  #home {
+    display: none;
+    flex-direction: column;
+  }
+  #home.active { display: flex; }
+
+  .hero {
+    padding: 80px 28px 60px;
+    max-width: 760px; margin: 0 auto;
+    text-align: center;
+  }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--glow); color: var(--accent);
+    font-size: .78rem; font-weight: 600; letter-spacing: .8px;
+    text-transform: uppercase; padding: 5px 14px;
+    border-radius: 100px; margin-bottom: 24px;
+  }
+  .hero h1 {
+    font-family: 'Sora', sans-serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 700; line-height: 1.15;
+    letter-spacing: -1px;
+    margin-bottom: 18px;
+  }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .hero p {
+    font-size: 1.05rem; line-height: 1.7;
+    color: var(--muted); max-width: 540px; margin: 0 auto 32px;
+  }
+
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--accent); color: #fff;
+    font-family: 'Sora', sans-serif; font-weight: 600; font-size: .95rem;
+    padding: 13px 28px; border-radius: 100px;
+    border: none; cursor: pointer;
+    box-shadow: 0 6px 24px var(--glow);
+    transition: transform .2s, box-shadow .2s;
+    text-decoration: none;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 32px var(--glow); }
+
+  .cards-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px;
+    max-width: 900px; margin: 0 auto 60px;
+    padding: 0 28px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--mid);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+  }
+  .card-icon {
+    width: 44px; height: 44px;
+    background: var(--glow); border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; margin-bottom: 14px;
+  }
+  .card h3 {
+    font-family: 'Sora', sans-serif;
+    font-size: .97rem; font-weight: 600; margin-bottom: 6px;
+  }
+  .card p { font-size: .88rem; color: var(--muted); line-height: 1.6; }
+
+  /* ad placeholder */
+  .ad-slot {
+    max-width: 900px; margin: 0 auto 40px;
+    padding: 0 28px;
+  }
+  .ad-inner {
+    background: var(--mid); border-radius: var(--radius);
+    height: 90px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: .78rem; letter-spacing: .5px;
+  }
+
+  /* contact */
+  .section-wrap {
+    max-width: 640px; margin: 0 auto 80px;
+    padding: 0 28px;
+  }
+  .section-title {
+    font-family: 'Sora', sans-serif;
+    font-size: 1.5rem; font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .section-sub { color: var(--muted); font-size: .92rem; margin-bottom: 28px; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-group label {
+    display: block; font-size: .82rem; font-weight: 500;
+    margin-bottom: 6px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .5px;
+  }
+  .form-group input, .form-group textarea, .form-group select {
+    width: 100%;
+    background: var(--surface);
+    border: 1.5px solid var(--mid);
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-family: 'DM Sans', sans-serif; font-size: .95rem;
+    color: var(--ink);
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .form-group input:focus, .form-group textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--glow);
+  }
+  .form-group textarea { resize: vertical; min-height: 110px; }
+
+  /* ── AI SCREENSHOT REPLY PAGE ── */
+  #ai-reply { display: none; }
+  #ai-reply.active { display: block; }
+
+  .ai-wrap {
+    max-width: 800px; margin: 0 auto;
+    padding: 48px 28px 80px;
+  }
+  .ai-header {
+    margin-bottom: 36px;
+  }
+  .ai-header .eyebrow {
+    font-size: .72rem; font-weight: 600; letter-spacing: 1px;
+    color: var(--accent); text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .ai-header h2 {
+    font-family: 'Sora', sans-serif;
+    font-size: 1.8rem; font-weight: 700; letter-spacing: -.5px;
+    margin-bottom: 6px;
+  }
+  .ai-header p { color: var(--muted); font-size: .93rem; }
+
+  /* upload zone */
+  #drop-zone {
+    border: 2px dashed var(--accent2);
+    border-radius: 16px;
+    background: linear-gradient(135deg, #F0EEFE 0%, #F7F6F2 100%);
+    padding: 48px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+    position: relative;
+    margin-bottom: 20px;
+  }
+  #drop-zone:hover, #drop-zone.drag-over {
+    border-color: var(--accent);
+    background: linear-gradient(135deg, #E8E4FD 0%, #F0EEFE 100%);
+  }
+  #drop-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer;
+  }
+  .drop-icon { font-size: 2.8rem; margin-bottom: 12px; }
+  .drop-text {
+    font-family: 'Sora', sans-serif; font-weight: 600; font-size: 1rem;
+    margin-bottom: 4px;
+  }
+  .drop-sub { font-size: .83rem; color: var(--muted); }
+
+  /* preview */
+  #preview-area {
+    display: none;
+    background: var(--surface);
+    border: 1.5px solid var(--mid);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  #preview-area img {
+    width: 100%; max-height: 320px;
+    object-fit: contain; display: block;
+    background: var(--bg);
+  }
+  .preview-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px;
+    border-top: 1px solid var(--mid);
+  }
+  .preview-name { font-size: .82rem; color: var(--muted); }
+  .btn-ghost {
+    background: none; border: none; cursor: pointer;
+    color: var(--danger); font-size: .82rem; font-weight: 500;
+    padding: 4px 8px; border-radius: 6px;
+    transition: background .15s;
+  }
+  .btn-ghost:hover { background: #fee; }
+
+  /* extra context */
+  .context-box {
+    background: var(--surface);
+    border: 1.5px solid var(--mid);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 20px;
+  }
+  .context-box label {
+    display: block; font-size: .78rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .6px;
+    color: var(--muted); margin-bottom: 8px;
+  }
+  .context-box textarea {
+    width: 100%; border: none; outline: none; resize: none;
+    font-family: 'DM Sans', sans-serif; font-size: .93rem;
+    color: var(--ink); background: transparent;
+    min-height: 68px;
+    line-height: 1.6;
+  }
+
+  /* tone selector */
+  .tone-row {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 20px;
+  }
+  .tone-btn {
+    padding: 7px 16px;
+    border-radius: 100px;
+    border: 1.5px solid var(--mid);
+    background: var(--surface);
+    font-size: .82rem; font-weight: 500;
+    cursor: pointer; transition: all .15s;
+    color: var(--ink);
+  }
+  .tone-btn:hover, .tone-btn.selected {
+    border-color: var(--accent);
+    background: var(--glow);
+    color: var(--accent);
+  }
+
+  /* generate */
+  #generate-btn {
+    width: 100%;
+    padding: 15px;
+    background: var(--accent);
+    color: #fff;
+    font-family: 'Sora', sans-serif; font-weight: 600; font-size: 1rem;
+    border: none; border-radius: 12px; cursor: pointer;
+    box-shadow: 0 6px 24px var(--glow);
+    transition: transform .2s, opacity .2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    margin-bottom: 28px;
+  }
+  #generate-btn:hover { transform: translateY(-2px); }
+  #generate-btn:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+
+  /* result */
+  #result-area {
+    display: none;
+    background: var(--surface);
+    border: 1.5px solid var(--mid);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .result-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--mid);
+    background: var(--bg);
+  }
+  .result-label {
+    font-size: .78rem; font-weight: 600; letter-spacing: .5px;
+    color: var(--accent); text-transform: uppercase;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .result-actions { display: flex; gap: 8px; }
+  .icon-btn {
+    width: 32px; height: 32px;
+    border-radius: 8px; border: 1px solid var(--mid);
+    background: var(--surface); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .9rem; transition: background .15s;
+  }
+  .icon-btn:hover { background: var(--mid); }
+  #result-text {
+    padding: 20px 18px;
+    font-size: .97rem; line-height: 1.75;
+    white-space: pre-wrap;
+    min-height: 80px;
+  }
+  .result-footer {
+    padding: 10px 18px;
+    border-top: 1px solid var(--mid);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .result-footer small { color: var(--muted); font-size: .75rem; }
+
+  .typing-cursor::after {
+    content: '▌';
+    color: var(--accent);
+    animation: blink .7s step-end infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* spinner */
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2.5px solid rgba(255,255,255,.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin .6s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── ADMIN PANEL ── */
+  #admin-page { display: none; }
+  #admin-page.active { display: block; }
+
+  #admin-lock {
+    min-height: calc(100vh - 62px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 28px;
+  }
+  .lock-card {
+    background: var(--surface);
+    border: 1.5px solid var(--mid);
+    border-radius: 20px;
+    padding: 40px 36px;
+    width: 100%; max-width: 380px;
+    box-shadow: var(--shadow);
+    text-align: center;
+  }
+  .lock-icon { font-size: 2.2rem; margin-bottom: 16px; }
+  .lock-card h2 {
+    font-family: 'Sora', sans-serif;
+    font-size: 1.3rem; font-weight: 700; margin-bottom: 6px;
+  }
+  .lock-card p { color: var(--muted); font-size: .88rem; margin-bottom: 24px; }
+  .lock-card input {
+    width: 100%; padding: 12px 14px;
+    border: 1.5px solid var(--mid); border-radius: 10px;
+    font-size: .95rem; outline: none; margin-bottom: 14px;
+    font-family: 'DM Sans', sans-serif;
+    transition: border-color .2s;
+    text-align: center; letter-spacing: 2px;
+  }
+  .lock-card input:focus { border-color: var(--accent); }
+  .lock-error {
+    color: var(--danger); font-size: .82rem; margin-top: 8px;
+    display: none;
+  }
+
+  /* admin dashboard */
+  #admin-dash { display: none; }
+  .admin-wrap {
+    max-width: 900px; margin: 0 auto;
+    padding: 40px 28px 80px;
+  }
+  .admin-topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 32px;
+  }
+  .admin-topbar h2 {
+    font-family: 'Sora', sans-serif; font-size: 1.5rem; font-weight: 700;
+  }
+  .badge-admin {
+    background: var(--glow); color: var(--accent);
+    font-size: .72rem; font-weight: 700; letter-spacing: .8px;
+    text-transform: uppercase; padding: 4px 10px;
+    border-radius: 100px; margin-left: 10px;
+  }
+
+  .admin-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 18px;
+    margin-bottom: 28px;
+  }
+  .admin-card {
+    background: var(--surface);
+    border: 1.5px solid var(--mid);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+  .admin-card h3 {
+    font-family: 'Sora', sans-serif; font-size: .95rem; font-weight: 600;
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .admin-card h3 span { font-size: 1.1rem; }
+
+  /* site settings */
+  .setting-row {
+    margin-bottom: 14px;
+  }
+  .setting-row label {
+    display: block; font-size: .78rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .5px;
+    color: var(--muted); margin-bottom: 5px;
+  }
+  .setting-row input, .setting-row select, .setting-row textarea {
+    width: 100%;
+    border: 1.5px solid var(--mid);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: .9rem;
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .setting-row input:focus, .setting-row select:focus, .setting-row textarea:focus {
+    border-color: var(--accent);
+  }
+
+  /* features list */
+  #features-list { margin-bottom: 12px; }
+  .feature-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px;
+    border: 1.5px solid var(--mid);
+    border-radius: 10px;
+    margin-bottom: 8px;
+    background: var(--bg);
+  }
+  .feature-item-name { font-size: .9rem; font-weight: 500; }
+  .feature-item-del {
+    background: none; border: none; cursor: pointer;
+    color: var(--danger); font-size: .85rem;
+    padding: 3px 8px; border-radius: 6px;
+    transition: background .15s;
+  }
+  .feature-item-del:hover { background: #fee; }
+
+  .add-feature-row {
+    display: flex; gap: 8px;
+  }
+  .add-feature-row input {
+    flex: 1; border: 1.5px solid var(--mid); border-radius: 8px;
+    padding: 9px 12px; font-size: .9rem;
+    font-family: 'DM Sans', sans-serif; outline: none;
+    transition: border-color .2s;
+  }
+  .add-feature-row input:focus { border-color: var(--accent); }
+
+  .btn-add {
+    background: var(--accent); color: #fff;
+    border: none; border-radius: 8px; cursor: pointer;
+    padding: 9px 16px; font-size: .9rem; font-weight: 600;
+    transition: opacity .2s;
+  }
+  .btn-add:hover { opacity: .85; }
+
+  /* pw reset */
+  .pw-row { display: flex; gap: 8px; }
+  .pw-row input {
+    flex: 1; border: 1.5px solid var(--mid); border-radius: 8px;
+    padding: 9px 12px; font-size: .9rem;
+    font-family: 'DM Sans', sans-serif; outline: none;
+    transition: border-color .2s;
+  }
+  .pw-row input:focus { border-color: var(--accent); }
+
+  /* save bar */
+  .save-bar {
+    background: var(--surface);
+    border: 1.5px solid var(--mid);
+    border-radius: var(--radius);
+    padding: 18px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .save-bar p { font-size: .88rem; color: var(--muted); }
+  .save-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .save-row input {
+    border: 1.5px solid var(--mid); border-radius: 8px;
+    padding: 9px 14px; font-size: .9rem;
+    font-family: 'DM Sans', sans-serif; outline: none;
+    transition: border-color .2s; width: 180px;
+    letter-spacing: 1px;
+  }
+  .save-row input:focus { border-color: var(--accent); }
+  .btn-save {
+    background: var(--accent); color: #fff;
+    border: none; border-radius: 8px; cursor: pointer;
+    padding: 10px 22px; font-size: .9rem; font-weight: 600;
+    font-family: 'Sora', sans-serif;
+    transition: opacity .2s; white-space: nowrap;
+  }
+  .btn-save:hover { opacity: .85; }
+
+  .toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: #fff;
+    padding: 10px 20px; border-radius: 100px;
+    font-size: .88rem; font-weight: 500;
+    opacity: 0; pointer-events: none;
+    transition: opacity .3s;
+    z-index: 9999;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+
+  /* ── CONTACT PAGE ── */
+  #contact-page { display: none; }
+  #contact-page.active { display: block; }
+
+  /* footer */
+  footer {
+    border-top: 1px solid var(--mid);
+    padding: 24px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 10px;
+    font-size: .8rem; color: var(--muted);
+  }
+  footer a { color: var(--muted); text-decoration: none; }
+  footer a:hover { color: var(--accent); }
+  .footer-brand {
+    font-family: 'Sora', sans-serif; font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* overlay */
+  #overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(13,15,26,.3);
+    z-index: 750;
+    backdrop-filter: blur(2px);
+  }
+  #overlay.show { display: block; }
+
+  /* responsive */
+  @media (max-width: 600px) {
+    .hero h1 { font-size: 1.8rem; }
+    .admin-grid { grid-template-columns: 1fr; }
+    .save-bar { flex-direction: column; align-items: flex-start; }
+    .save-row input { width: 100%; }
+  }
+
+  /* Adsbygoogle fix */
+  ins.adsbygoogle { display: block; }
+</style>
+</head>
+
+<body>
+
+<!-- ── TOPBAR ── -->
+<header id="topbar">
+  <a class="logo" href="#" onclick="showPage('home')" id="logo-link">
+    <img id="logo-img" class="logo-img" src="" alt="AI Lesson" style="display:none;">
+    <span id="logo-text" style="display:flex;align-items:center;gap:6px;"><span class="logo-dot"></span>AI Lesson</span>
+  </a>
+  <div id="hamburger" onclick="toggleDrawer()" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </div>
+</header>
+
+<!-- ── DRAWER ── -->
+<nav id="drawer">
+  <div class="drawer-label">Navigation</div>
+  <div class="drawer-item" onclick="showPage('home'); closeDrawer()">
+    <span class="drawer-icon">🏠</span> Home
+  </div>
+  <div class="drawer-sep"></div>
+  <div class="drawer-label">Tools</div>
+  <div class="drawer-item" id="nav-ai-reply" onclick="showPage('ai-reply'); closeDrawer()">
+    <span class="drawer-icon">📸</span> AI Screenshot Reply
+  </div>
+  <!-- Dynamic feature items injected here -->
+  <div id="drawer-features"></div>
+  <div class="drawer-sep"></div>
+  <div class="drawer-item" onclick="showPage('contact-page'); closeDrawer()">
+    <span class="drawer-icon">✉️</span> Contact Form
+  </div>
+  <div class="drawer-sep"></div>
+  <div class="drawer-sep"></div>
+  <div class="drawer-item" onclick="showPage('privacy-page'); closeDrawer()">
+    <span class="drawer-icon">🛡️</span> Privacy Policy
+  </div>
+  <div class="drawer-item" onclick="showPage('terms-page'); closeDrawer()">
+    <span class="drawer-icon">📄</span> Terms of Use
+  </div>
+  <div class="drawer-sep"></div>
+  <div class="drawer-item" onclick="showPage('admin-page'); closeDrawer()">
+    <span class="drawer-icon">🔐</span> Admin Panel
+  </div>
+</nav>
+
+<div id="overlay" onclick="closeDrawer()"></div>
+
+<!-- ═══════════════ HOME ═══════════════ -->
+<main id="home" class="page active">
+
+  <div class="hero">
+    <div class="hero-eyebrow">✦ AI-Powered Tool</div>
+    <h1>REPLY SMARTER WITH<br><em>AI LESSON</em></h1>
+    <p>Upload any screenshot — chat, email, social post, or document — and get a perfect, context-aware reply in seconds. No guesswork, no typing.</p>
+    <button class="btn-primary" onclick="showPage('ai-reply')">
+      Try AI Screenshot Reply →
+    </button>
+  </div>
+
+  <!-- Ad slot top -->
+  <div class="ad-slot">
+    <div class="ad-inner">Advertisement</div>
+    <!-- <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-XXXXXX" data-ad-slot="XXXXXXX" data-ad-format="auto"></ins> -->
+  </div>
+
+  <div class="cards-row">
+    <div class="card">
+      <div class="card-icon">⚡</div>
+      <h3>Instant Results</h3>
+      <p>Upload and get a tailored reply in under 5 seconds, powered by advanced vision AI.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🎯</div>
+      <h3>Context Aware</h3>
+      <p>Add extra notes to steer the reply — formal, casual, detailed, brief. You decide.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔒</div>
+      <h3>Private & Secure</h3>
+      <p>Your screenshots are processed in real-time and never stored on our servers.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🌐</div>
+      <h3>Works on Any Screen</h3>
+      <p>WhatsApp, Gmail, Twitter, LinkedIn, documents — any screenshot, any context.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🛡️</div>
+      <h3>Privacy First</h3>
+      <p>Your screenshots and data stay secure and protected. We never store or share your information.</p>
+    </div>
+  </div>
+
+  <!-- Ad slot mid -->
+  <div class="ad-slot">
+    <div class="ad-inner">Advertisement</div>
+  </div>
+
+  <!-- Home contact form -->
+  <div class="section-wrap">
+    <div class="section-title">Get in touch</div>
+    <div class="section-sub">Have a question or suggestion? We'd love to hear from you.</div>
+    <div class="form-group">
+      <label>Your Name</label>
+      <input type="text" id="home-name" placeholder="Enter your name">
+    </div>
+    <div class="form-group">
+      <label>Email Address</label>
+      <input type="email" id="home-email" placeholder="hello@example.com">
+    </div>
+    <div class="form-group">
+      <label>Message</label>
+      <textarea id="home-message" placeholder="Write your message here…"></textarea>
+    </div>
+    <button class="btn-primary" onclick="submitContact('home')">Send Message →</button>
+  </div>
+
+  <footer>
+    <span class="footer-brand">AI Lesson</span>
+    <span>© 2025 AI Lesson. All rights reserved.</span>
+    <span>
+      <a href="#" onclick="showPage('privacy-page')">Privacy Policy</a> &nbsp;·&nbsp;
+      <a href="#" onclick="showPage('terms-page')">Terms of Use</a>
+    </span>
+  </footer>
+</main>
+
+<!-- ═══════════════ AI SCREENSHOT REPLY ═══════════════ -->
+<main id="ai-reply" class="page">
+  <div class="ai-wrap">
+
+    <div class="ai-header">
+      <div class="eyebrow">✦ AI Tool</div>
+      <h2>AI Screenshot Reply</h2>
+      <p>Upload a screenshot, add optional context, choose a tone — and get your reply instantly.</p>
+    </div>
+
+    <!-- Drop zone -->
+    <div id="drop-zone">
+      <input type="file" id="file-input" accept="image/*" onchange="handleFile(this.files[0])">
+      <div class="drop-icon">📂</div>
+      <div class="drop-text">Drop your screenshot here</div>
+      <div class="drop-sub">or click to browse — PNG, JPG, WEBP supported</div>
+    </div>
+
+    <!-- Preview -->
+    <div id="preview-area">
+      <img id="preview-img" src="" alt="Screenshot preview">
+      <div class="preview-bar">
+        <span class="preview-name" id="preview-name"></span>
+        <button class="btn-ghost" onclick="clearFile()">✕ Remove</button>
+      </div>
+    </div>
+
+    <!-- Extra context -->
+    <div class="context-box">
+      <label>Additional Context (Optional)</label>
+      <textarea id="extra-context" placeholder="Type your message…"></textarea>
+    </div>
+
+    <!-- Tone selector -->
+    <div style="margin-bottom:10px;">
+      <span style="font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);">Reply Tone</span>
+    </div>
+    <div class="tone-row">
+      <button class="tone-btn selected" onclick="selectTone(this)">💬 Natural</button>
+      <button class="tone-btn" onclick="selectTone(this)">👔 Professional</button>
+      <button class="tone-btn" onclick="selectTone(this)">😊 Friendly</button>
+      <button class="tone-btn" onclick="selectTone(this)">⚡ Concise</button>
+      <button class="tone-btn" onclick="selectTone(this)">📝 Detailed</button>
+      <button class="tone-btn" onclick="selectTone(this)">🎭 Formal</button>
+    </div>
+
+    <!-- Ad slot -->
+    <div style="margin-bottom:20px;">
+      <div class="ad-inner" style="border-radius:12px;">Advertisement</div>
+    </div>
+
+    <!-- Generate button -->
+    <button id="generate-btn" onclick="generateReply()">
+      <span id="btn-label">✨ Generate Reply</span>
+    </button>
+
+    <!-- Result -->
+    <div id="result-area">
+      <div class="result-header">
+        <span class="result-label">✦ AI Reply</span>
+        <div class="result-actions">
+          <button class="icon-btn" title="Copy" onclick="copyResult()">📋</button>
+          <button class="icon-btn" title="Regenerate" onclick="generateReply()">🔄</button>
+        </div>
+      </div>
+      <div id="result-text"></div>
+      <div class="result-footer">
+        <small>Generated by AI Lesson · For reference only</small>
+        <small id="char-count"></small>
+      </div>
+    </div>
+
+  </div>
+  <footer>
+    <span class="footer-brand">AI Lesson</span>
+    <span>© 2025 AI Lesson. All rights reserved.</span>
+  </footer>
+</main>
+
+<!-- ═══════════════ CONTACT PAGE ═══════════════ -->
+<main id="contact-page" class="page">
+  <div class="section-wrap" style="padding-top:60px;">
+    <div class="section-title">Contact Us</div>
+    <div class="section-sub">Send us a message and we'll respond within 24 hours.</div>
+    <div class="form-group">
+      <label>Full Name</label>
+      <input type="text" id="contact-name" placeholder="Your full name">
+    </div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="contact-email" placeholder="your@email.com">
+    </div>
+    <div class="form-group">
+      <label>Subject</label>
+      <input type="text" id="contact-subject" placeholder="What is this about?">
+    </div>
+    <div class="form-group">
+      <label>Message</label>
+      <textarea id="contact-message" style="min-height:140px;" placeholder="Describe your issue or feedback…"></textarea>
+    </div>
+    <button class="btn-primary" onclick="submitContact('contact')">Send Message →</button>
+  </div>
+  <footer>
+    <span class="footer-brand">AI Lesson</span>
+    <span>© 2025 AI Lesson. All rights reserved.</span>
+  </footer>
+</main>
+
+
+<!-- ═══════════════ PRIVACY POLICY ═══════════════ -->
+<main id="privacy-page" class="page">
+  <div class="legal-wrap">
+    <h2>Privacy Policy</h2>
+    <div class="legal-date">Last updated: June 2025</div>
+
+    <p>Welcome to <strong>AI Lesson</strong>. We are committed to protecting your privacy. This Privacy Policy explains how we handle information when you use our website and AI Screenshot Reply tool.</p>
+
+    <h3>1. Information We Collect</h3>
+    <p>We do <strong>not</strong> collect, store, or retain any screenshots or images you upload to AI Lesson. Images are processed in real-time solely to generate a reply and are immediately discarded after the response is delivered.</p>
+    <ul>
+      <li>We do not require account registration.</li>
+      <li>We do not store personal information unless you voluntarily submit the Contact Form.</li>
+      <li>Contact Form submissions (name, email, message) may be stored solely to respond to your inquiry.</li>
+    </ul>
+
+    <h3>2. How We Use Your Information</h3>
+    <ul>
+      <li>Screenshots are sent to the AI model API for the sole purpose of generating a reply.</li>
+      <li>No screenshot data is logged, stored, or used to train any AI model.</li>
+      <li>Contact form data is used only to respond to your message.</li>
+    </ul>
+
+    <h3>3. Third-Party Services</h3>
+    <p>AI Lesson uses the following third-party services:</p>
+    <ul>
+      <li><strong>Anthropic Claude API</strong> — processes screenshot images to generate AI replies. Anthropic's privacy policy applies to data sent via their API.</li>
+      <li><strong>Google AdSense</strong> — displays advertisements. Google may use cookies to serve ads based on your prior visits. You can opt out at <a href="https://www.google.com/settings/ads" target="_blank" style="color:var(--accent);">google.com/settings/ads</a>.</li>
+    </ul>
+
+    <h3>4. Cookies</h3>
+    <p>AI Lesson itself does not use cookies. However, our advertising partner (Google AdSense) may place cookies on your device to personalize ads. You can control cookie preferences through your browser settings.</p>
+
+    <h3>5. Children's Privacy</h3>
+    <p>AI Lesson is not directed at children under 13. We do not knowingly collect personal information from children.</p>
+
+    <h3>6. Data Security</h3>
+    <p>All data transmitted between your browser and our AI processing is done over secure HTTPS connections. We take reasonable steps to protect your information, though no method of transmission over the internet is 100% secure.</p>
+
+    <h3>7. Your Rights</h3>
+    <p>You have the right to request deletion of any contact form data you submitted. To do so, contact us through the Contact Form on this website.</p>
+
+    <h3>8. Changes to This Policy</h3>
+    <p>We may update this Privacy Policy from time to time. Any changes will be reflected on this page with an updated date.</p>
+
+    <h3>9. Contact Us</h3>
+    <p>If you have any questions about this Privacy Policy, please use the Contact Form on our website.</p>
+  </div>
+  <footer>
+    <span class="footer-brand">AI Lesson</span>
+    <span>© 2025 AI Lesson. All rights reserved.</span>
+    <span>
+      <a href="#" onclick="showPage('privacy-page')">Privacy Policy</a> &nbsp;·&nbsp;
+      <a href="#" onclick="showPage('terms-page')">Terms of Use</a>
+    </span>
+  </footer>
+</main>
+
+<!-- ═══════════════ TERMS OF USE ═══════════════ -->
+<main id="terms-page" class="page">
+  <div class="legal-wrap">
+    <h2>Terms of Use</h2>
+    <div class="legal-date">Last updated: June 2025</div>
+
+    <p>By accessing and using <strong>AI Lesson</strong>, you agree to be bound by these Terms of Use. Please read them carefully before using our services.</p>
+
+    <h3>1. Acceptance of Terms</h3>
+    <p>By using AI Lesson, you confirm that you are at least 13 years of age and agree to comply with these Terms. If you do not agree, please do not use this website.</p>
+
+    <h3>2. Description of Service</h3>
+    <p>AI Lesson provides an AI-powered screenshot reply generation tool. You can upload a screenshot and receive a suggested reply generated by an AI model. The service is provided for informational and convenience purposes only.</p>
+
+    <h3>3. Acceptable Use</h3>
+    <p>You agree NOT to use AI Lesson to:</p>
+    <ul>
+      <li>Upload screenshots containing illegal, harmful, abusive, or discriminatory content.</li>
+      <li>Impersonate another person or entity.</li>
+      <li>Violate any applicable local, national, or international law.</li>
+      <li>Attempt to reverse-engineer, hack, or disrupt the service.</li>
+      <li>Use the generated replies to deceive, defraud, or harm others.</li>
+    </ul>
+
+    <h3>4. AI-Generated Content Disclaimer</h3>
+    <p>Replies generated by AI Lesson are produced by an AI model and are for <strong>reference purposes only</strong>. AI Lesson does not guarantee the accuracy, completeness, or appropriateness of any generated reply. You are solely responsible for how you use generated content.</p>
+
+    <h3>5. Intellectual Property</h3>
+    <p>The AI Lesson name, logo, design, and all content on this website are the property of AI Lesson. You may not copy, reproduce, or distribute any part of this website without prior written permission.</p>
+
+    <h3>6. Limitation of Liability</h3>
+    <p>AI Lesson is provided "as is" without any warranty. To the fullest extent permitted by law, AI Lesson shall not be liable for any direct, indirect, incidental, or consequential damages arising from your use of the service.</p>
+
+    <h3>7. Third-Party Services</h3>
+    <p>AI Lesson uses third-party APIs and advertising services. We are not responsible for the content, privacy practices, or terms of those third-party services.</p>
+
+    <h3>8. Modifications to Service</h3>
+    <p>We reserve the right to modify, suspend, or discontinue AI Lesson at any time without notice.</p>
+
+    <h3>9. Changes to Terms</h3>
+    <p>We may update these Terms of Use at any time. Continued use of AI Lesson after changes constitutes your acceptance of the new Terms.</p>
+
+    <h3>10. Contact</h3>
+    <p>For any questions about these Terms, please reach out via our Contact Form.</p>
+  </div>
+  <footer>
+    <span class="footer-brand">AI Lesson</span>
+    <span>© 2025 AI Lesson. All rights reserved.</span>
+    <span>
+      <a href="#" onclick="showPage('privacy-page')">Privacy Policy</a> &nbsp;·&nbsp;
+      <a href="#" onclick="showPage('terms-page')">Terms of Use</a>
+    </span>
+  </footer>
+</main>
+
+<!-- ═══════════════ ADMIN PANEL ═══════════════ -->
+<main id="admin-page" class="page">
+
+  <!-- Lock screen -->
+  <div id="admin-lock">
+    <div class="lock-card">
+      <div class="lock-icon">🔐</div>
+      <h2>Admin Panel</h2>
+      <p>Enter your password to access site controls.</p>
+      <input type="password" id="admin-pw-input" placeholder="••••••••"
+             onkeydown="if(event.key==='Enter') adminLogin()">
+      <button class="btn-primary" style="width:100%;justify-content:center;" onclick="adminLogin()">
+        Unlock Panel
+      </button>
+      <div class="lock-error" id="lock-error">Incorrect password. Try again.</div>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="admin-dash">
+    <div class="admin-wrap">
+
+      <div class="admin-topbar">
+        <div>
+          <span style="font-family:'Sora',sans-serif;font-size:1.4rem;font-weight:700;">Admin Panel</span>
+          <span class="badge-admin">Unlocked</span>
+        </div>
+        <button class="btn-ghost" onclick="adminLogout()" style="font-size:.85rem;">Logout ↩</button>
+      </div>
+
+      <div class="admin-grid">
+
+        <!-- Site Settings -->
+        <div class="admin-card">
+          <h3><span>⚙️</span> Site Settings</h3>
+          <div class="setting-row">
+            <label>Site Name</label>
+            <input type="text" id="admin-site-name" value="AI Lesson">
+          </div>
+          <div class="setting-row">
+            <label>Site Tagline</label>
+            <input type="text" id="admin-tagline" value="Reply smarter with AI Lesson">
+          </div>
+          <div class="setting-row">
+            <label>Google AdSense Client ID</label>
+            <input type="text" id="admin-adsense" placeholder="ca-pub-XXXXXXXXXX">
+          </div>
+          <div class="setting-row">
+            <label>Accent Color</label>
+            <input type="color" id="admin-accent" value="#5B4FE9"
+                   oninput="document.documentElement.style.setProperty('--accent', this.value)">
+          </div>
+          <div class="setting-row">
+            <label>Site Logo (Upload Image)</label>
+            <input type="file" id="admin-logo-file" accept="image/*" onchange="previewAdminLogo(this)">
+            <div id="admin-logo-preview" style="margin-top:8px;display:none;">
+              <img id="admin-logo-img" src="" style="height:40px;border-radius:6px;border:1px solid var(--mid);">
+              <button class="btn-ghost" onclick="removeLogo()" style="margin-left:8px;">✕ Remove</button>
+            </div>
+            <p style="font-size:.75rem;color:var(--muted);margin-top:4px;">Logo will appear in the top-left navbar.</p>
+          </div>
+        </div>
+
+        <!-- Menu Manager -->
+        <div class="admin-card">
+          <h3><span>☰</span> Menu & Features</h3>
+          <p style="font-size:.82rem;color:var(--muted);margin-bottom:12px;">
+            Add new AI features below. They'll appear in the menu under AI Screenshot Reply.
+          </p>
+          <div id="features-list"></div>
+          <div class="add-feature-row">
+            <input type="text" id="new-feature-name" placeholder="Feature name…"
+                   onkeydown="if(event.key==='Enter') addFeature()">
+            <button class="btn-add" onclick="addFeature()">+ Add</button>
+          </div>
+        </div>
+
+        <!-- Password Reset -->
+        <div class="admin-card">
+          <h3><span>🔑</span> Reset Password</h3>
+          <div class="setting-row">
+            <label>New Password</label>
+            <div class="pw-row">
+              <input type="password" id="new-pw" placeholder="New password">
+            </div>
+          </div>
+          <div class="setting-row">
+            <label>Confirm Password</label>
+            <div class="pw-row">
+              <input type="password" id="confirm-pw" placeholder="Confirm password">
+            </div>
+          </div>
+          <button class="btn-add" style="width:100%;margin-top:4px;" onclick="resetPassword()">Update Password</button>
+          <div id="pw-msg" style="font-size:.8rem;margin-top:8px;color:var(--success);display:none;">Password updated!</div>
+        </div>
+
+        <!-- AI Model Settings -->
+        <div class="admin-card">
+          <h3><span>🤖</span> AI Configuration</h3>
+          <div class="setting-row">
+            <label>OpenRouter API Key</label>
+            <input type="password" id="admin-api-key" placeholder="sk-or-v1-…"
+              oninput="state.openrouterKey = this.value.trim()">
+            <p style="font-size:.75rem;color:var(--muted);margin-top:4px;">
+              পান: <a href="https://openrouter.ai/keys" target="_blank" style="color:var(--accent);">openrouter.ai/keys</a>
+            </p>
+          </div>
+          <div class="setting-row">
+            <label>AI Model</label>
+            <select id="admin-model" onchange="state.aiModel = this.value">
+              <option value="google/gemini-2.0-flash-exp:free">Gemini 2.0 Flash (Free)</option>
+              <option value="meta-llama/llama-3.2-11b-vision-instruct:free">Llama 3.2 Vision (Free)</option>
+              <option value="anthropic/claude-3.5-sonnet">Claude 3.5 Sonnet</option>
+              <option value="openai/gpt-4o">GPT-4o</option>
+              <option value="google/gemini-pro-vision">Gemini Pro Vision</option>
+            </select>
+            <p style="font-size:.75rem;color:var(--muted);margin-top:4px;">Free model দিলে OpenRouter এ credit লাগবে না।</p>
+          </div>
+          <div class="setting-row">
+            <label>Default Tone</label>
+            <select id="admin-tone">
+              <option>Natural</option>
+              <option>Professional</option>
+              <option>Friendly</option>
+              <option>Concise</option>
+              <option>Detailed</option>
+              <option>Formal</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <label>Reply Language</label>
+            <select id="admin-lang">
+              <option>Auto Detect</option>
+              <option>Bengali</option>
+              <option>English</option>
+              <option>Mixed (Banglish)</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <label>Custom System Prompt (Optional)</label>
+            <textarea id="admin-prompt" style="min-height:80px;"
+              placeholder="e.g. Always reply politely and mention our brand name…"></textarea>
+          </div>
+        </div>
+
+
+        <!-- Privacy Policy Editor -->
+        <div class="admin-card" style="grid-column: 1 / -1;">
+          <h3><span>🛡️</span> Privacy Policy — Edit Content</h3>
+          <div class="setting-row">
+            <label>Privacy Policy Text (HTML allowed)</label>
+            <textarea id="admin-privacy" style="min-height:180px;font-size:.82rem;line-height:1.6;" placeholder="Edit your Privacy Policy content here…"></textarea>
+          </div>
+          <button class="btn-add" onclick="applyPrivacy()">Apply to Privacy Page</button>
+          <span id="privacy-ok" style="font-size:.8rem;color:var(--success);margin-left:10px;display:none;">✓ Applied!</span>
+        </div>
+
+        <!-- Terms of Use Editor -->
+        <div class="admin-card" style="grid-column: 1 / -1;">
+          <h3><span>📄</span> Terms of Use — Edit Content</h3>
+          <div class="setting-row">
+            <label>Terms of Use Text (HTML allowed)</label>
+            <textarea id="admin-terms" style="min-height:180px;font-size:.82rem;line-height:1.6;" placeholder="Edit your Terms of Use content here…"></textarea>
+          </div>
+          <button class="btn-add" onclick="applyTerms()">Apply to Terms Page</button>
+          <span id="terms-ok" style="font-size:.8rem;color:var(--success);margin-left:10px;display:none;">✓ Applied!</span>
+        </div>
+
+      </div>
+
+        <!-- Contact Messages -->
+        <div class="admin-card" style="grid-column: 1 / -1;">
+          <h3><span>📬</span> Contact Messages <span id="msg-badge" style="background:var(--accent);color:#fff;font-size:.7rem;padding:2px 8px;border-radius:100px;margin-left:6px;">0</span></h3>
+          <div id="messages-list" style="max-height:360px;overflow-y:auto;">
+            <p style="color:var(--muted);font-size:.88rem;">No messages yet.</p>
+          </div>
+          <button class="btn-ghost" style="margin-top:10px;color:var(--danger);" onclick="clearMessages()">🗑 Clear All Messages</button>
+        </div>
+
+      </div>
+
+      <!-- Save Bar -->
+      <div class="save-bar">
+        <p>Enter your password to confirm and save all changes.</p>
+        <div class="save-row">
+          <input type="password" id="save-pw" placeholder="Your password">
+          <button class="btn-save" onclick="saveChanges()">Save & Apply Changes</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════ STATE ═══════════════
+let state = {
+  adminPassword: 'Saifur31',
+  features: [],
+  selectedTone: 'Natural',
+  uploadedImage: null,
+  uploadedImageBase64: null,
+  uploadedImageType: null,
+  contactMessages: [],
+  logoDataUrl: null,
+  openrouterKey: '',
+  aiModel: 'google/gemini-2.0-flash-exp:free',
+  siteName: 'AI Lesson',
+  customPrompt: '',
+  defaultLang: 'Auto Detect',
+};
+
+// ═══════════════ NAVIGATION ═══════════════
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById(id);
+  if (target) target.classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+// ═══════════════ DRAWER ═══════════════
+function toggleDrawer() {
+  const d = document.getElementById('drawer');
+  const h = document.getElementById('hamburger');
+  const o = document.getElementById('overlay');
+  const open = d.classList.toggle('open');
+  h.classList.toggle('open', open);
+  o.classList.toggle('show', open);
+}
+function closeDrawer() {
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('hamburger').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+// ═══════════════ FILE HANDLING ═══════════════
+function handleFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    state.uploadedImageBase64 = e.target.result.split(',')[1];
+    state.uploadedImageType = file.type || 'image/jpeg';
+    state.uploadedImage = file;
+    document.getElementById('preview-img').src = e.target.result;
+    document.getElementById('preview-name').textContent = file.name;
+    document.getElementById('preview-area').style.display = 'block';
+    document.getElementById('drop-zone').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearFile() {
+  state.uploadedImage = null;
+  state.uploadedImageBase64 = null;
+  state.uploadedImageType = null;
+  document.getElementById('file-input').value = '';
+  document.getElementById('preview-area').style.display = 'none';
+  document.getElementById('drop-zone').style.display = 'block';
+  document.getElementById('result-area').style.display = 'none';
+}
+
+// Drag & drop
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) handleFile(file);
+});
+
+// ═══════════════ TONE SELECTION ═══════════════
+function selectTone(btn) {
+  document.querySelectorAll('.tone-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  state.selectedTone = btn.textContent.replace(/[^\w ]/g,'').trim();
+}
+
+// ═══════════════ GENERATE REPLY ═══════════════
+// ══ OpenRouter API Key — শুধু এখানে আপনার key বসান ══
+const OPENROUTER_API_KEY = "YOUR_OPENROUTER_API_KEY_HERE";
+
+async function generateReply() {
+  if (!state.uploadedImageBase64) {
+    showToast('Please upload a screenshot first!');
+    return;
+  }
+
+  // Check API key
+  const apiKey = state.openrouterKey || OPENROUTER_API_KEY;
+  if (!apiKey || apiKey === 'YOUR_OPENROUTER_API_KEY_HERE') {
+    showToast('API Key নেই! Admin Panel → AI Configuration এ Key বসান।');
+    return;
+  }
+
+  const btn = document.getElementById('generate-btn');
+  const label = document.getElementById('btn-label');
+  btn.disabled = true;
+  label.innerHTML = '<div class="spinner"></div> Analyzing…';
+
+  const extraCtx = document.getElementById('extra-context').value.trim();
+  const tone = state.selectedTone;
+
+  const systemPrompt = `You are an expert reply writer. Analyze the provided screenshot image carefully.
+Generate the best possible reply to whatever is shown in the screenshot.
+Tone: ${tone}.
+${state.customPrompt ? 'Additional instruction: ' + state.customPrompt : ''}
+${state.defaultLang !== 'Auto Detect' ? 'Reply language: ' + state.defaultLang + '.' : 'Reply in the same language as the screenshot content.'}
+Be accurate, context-aware, natural-sounding, and immediately usable.
+Do not add any preamble. Just write the reply directly.`;
+
+  const imageDataUrl = `data:${state.uploadedImageType || 'image/jpeg'};base64,${state.uploadedImageBase64}`;
+
+  try {
+    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${apiKey}`,
+        "HTTP-Referer": window.location.href,
+        "X-Title": "AI Lesson"
+      },
+      body: JSON.stringify({
+        model: state.aiModel || "google/gemini-2.0-flash-exp:free",
+        max_tokens: 1000,
+        messages: [
+          { role: "system", content: systemPrompt },
+          {
+            role: "user",
+            content: [
+              {
+                type: "image_url",
+                image_url: { url: imageDataUrl }
+              },
+              {
+                type: "text",
+                text: extraCtx
+                  ? `Analyze this screenshot and generate a reply. Additional context: ${extraCtx}`
+                  : "Analyze this screenshot and generate the best possible reply."
+              }
+            ]
+          }
+        ]
+      })
+    });
+
+    const data = await res.json();
+
+    if (data.error) {
+      showResult('Error: ' + (data.error.message || 'Something went wrong. Please try again.'));
+    } else {
+      const text = data.choices?.[0]?.message?.content || 'Sorry, could not generate a reply.';
+      showResult(text);
+    }
+  } catch (err) {
+    showResult('Connection error. Please check your internet and try again.');
+  }
+
+  btn.disabled = false;
+  label.innerHTML = '✨ Generate Reply';
+}
+
+function showResult(text) {
+  const area = document.getElementById('result-area');
+  const el = document.getElementById('result-text');
+  area.style.display = 'block';
+  el.textContent = '';
+  el.classList.add('typing-cursor');
+
+  let i = 0;
+  const speed = Math.max(8, 2000 / text.length);
+  const timer = setInterval(() => {
+    el.textContent += text[i++];
+    if (i >= text.length) {
+      clearInterval(timer);
+      el.classList.remove('typing-cursor');
+    }
+  }, speed);
+
+  document.getElementById('char-count').textContent = `${text.length} characters`;
+  area.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function copyResult() {
+  const text = document.getElementById('result-text').textContent;
+  navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard!'));
+}
+
+// ═══════════════ ADMIN ═══════════════
+function adminLogin() {
+  const pw = document.getElementById('admin-pw-input').value;
+  if (pw === state.adminPassword) {
+    document.getElementById('admin-lock').style.display = 'none';
+    document.getElementById('admin-dash').style.display = 'block';
+    renderFeaturesList();
+    prefillLegalEditors();
+  } else {
+    document.getElementById('lock-error').style.display = 'block';
+    document.getElementById('admin-pw-input').value = '';
+  }
+}
+
+function adminLogout() {
+  document.getElementById('admin-lock').style.display = 'flex';
+  document.getElementById('admin-dash').style.display = 'none';
+  document.getElementById('admin-pw-input').value = '';
+  document.getElementById('lock-error').style.display = 'none';
+}
+
+function applyPrivacy() {
+  const txt = document.getElementById('admin-privacy').value.trim();
+  if (!txt) { showToast('Privacy content is empty!'); return; }
+  const wrap = document.querySelector('#privacy-page .legal-wrap');
+  // Keep h2 and date, replace everything after
+  const h2 = wrap.querySelector('h2').outerHTML;
+  const date = wrap.querySelector('.legal-date').outerHTML;
+  wrap.innerHTML = h2 + date + txt;
+  const ok = document.getElementById('privacy-ok');
+  ok.style.display = 'inline'; setTimeout(() => ok.style.display = 'none', 2500);
+}
+
+function applyTerms() {
+  const txt = document.getElementById('admin-terms').value.trim();
+  if (!txt) { showToast('Terms content is empty!'); return; }
+  const wrap = document.querySelector('#terms-page .legal-wrap');
+  const h2 = wrap.querySelector('h2').outerHTML;
+  const date = wrap.querySelector('.legal-date').outerHTML;
+  wrap.innerHTML = h2 + date + txt;
+  const ok = document.getElementById('terms-ok');
+  ok.style.display = 'inline'; setTimeout(() => ok.style.display = 'none', 2500);
+}
+
+function saveChanges() {
+  const pw = document.getElementById('save-pw').value;
+  if (pw !== state.adminPassword) {
+    showToast('Wrong password — changes not saved.');
+    return;
+  }
+  // Apply site settings
+  const newName = document.getElementById('admin-site-name').value.trim();
+  if (newName) {
+    state.siteName = newName;
+    document.title = newName + ' – Smart Screenshot Reply Generator';
+    document.querySelectorAll('.footer-brand').forEach(el => el.textContent = newName);
+  }
+  const tagline = document.getElementById('admin-tagline').value.trim();
+  if (tagline) document.querySelector('.hero h1').innerHTML = tagline.replace('AI Lesson', '<em>AI Lesson</em>');
+
+  state.customPrompt = document.getElementById('admin-prompt').value.trim();
+  state.defaultLang = document.getElementById('admin-lang').value;
+
+  applyLogo();
+  document.getElementById('save-pw').value = '';
+  showToast('✓ Changes saved successfully!');
+}
+
+function resetPassword() {
+  const np = document.getElementById('new-pw').value;
+  const cp = document.getElementById('confirm-pw').value;
+  const msg = document.getElementById('pw-msg');
+  if (!np || np !== cp) {
+    showToast('Passwords do not match!'); return;
+  }
+  if (np.length < 6) { showToast('Password too short (min 6 chars)'); return; }
+  state.adminPassword = np;
+  document.getElementById('new-pw').value = '';
+  document.getElementById('confirm-pw').value = '';
+  msg.style.display = 'block';
+  setTimeout(() => msg.style.display = 'none', 3000);
+  showToast('Password updated successfully!');
+}
+
+// ═══════════════ FEATURES MANAGER ═══════════════
+function renderFeaturesList() {
+  const list = document.getElementById('features-list');
+  const drawer = document.getElementById('drawer-features');
+  list.innerHTML = '';
+  drawer.innerHTML = '';
+
+  state.features.forEach((f, i) => {
+    // admin list
+    const item = document.createElement('div');
+    item.className = 'feature-item';
+    item.innerHTML = `<span class="feature-item-name">🔹 ${f}</span>
+      <button class="feature-item-del" onclick="deleteFeature(${i})">✕</button>`;
+    list.appendChild(item);
+
+    // drawer
+    const di = document.createElement('div');
+    di.className = 'drawer-feature';
+    di.textContent = '🔹 ' + f;
+    drawer.appendChild(di);
+  });
+}
+
+function addFeature() {
+  const inp = document.getElementById('new-feature-name');
+  const name = inp.value.trim();
+  if (!name) return;
+  state.features.push(name);
+  inp.value = '';
+  renderFeaturesList();
+  showToast('Feature "' + name + '" added!');
+}
+
+function deleteFeature(i) {
+  state.features.splice(i, 1);
+  renderFeaturesList();
+}
+
+
+// ═══════════════ LOGO ADMIN ═══════════════
+function previewAdminLogo(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    state.logoDataUrl = e.target.result;
+    document.getElementById('admin-logo-img').src = e.target.result;
+    document.getElementById('admin-logo-preview').style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeLogo() {
+  state.logoDataUrl = null;
+  document.getElementById('admin-logo-file').value = '';
+  document.getElementById('admin-logo-preview').style.display = 'none';
+  document.getElementById('logo-img').style.display = 'none';
+  document.getElementById('logo-text').style.display = 'flex';
+}
+
+function applyLogo() {
+  if (state.logoDataUrl) {
+    const img = document.getElementById('logo-img');
+    img.src = state.logoDataUrl;
+    img.style.display = 'block';
+    document.getElementById('logo-text').style.display = 'none';
+  }
+}
+
+// ═══════════════ CONTACT MESSAGES ═══════════════
+function submitContact(source) {
+  let name, email, message, subject = '';
+  if (source === 'home') {
+    name    = document.getElementById('home-name').value.trim();
+    email   = document.getElementById('home-email').value.trim();
+    message = document.getElementById('home-message').value.trim();
+  } else {
+    name    = document.getElementById('contact-name').value.trim();
+    email   = document.getElementById('contact-email').value.trim();
+    subject = document.getElementById('contact-subject').value.trim();
+    message = document.getElementById('contact-message').value.trim();
+  }
+  if (!name || !message) { showToast('Please fill in name and message.'); return; }
+  const entry = {
+    id: Date.now(),
+    name, email, subject, message,
+    time: new Date().toLocaleString(),
+    source: source === 'home' ? 'Home Form' : 'Contact Page'
+  };
+  state.contactMessages.unshift(entry);
+  renderMessages();
+  // Clear fields
+  if (source === 'home') {
+    document.getElementById('home-name').value = '';
+    document.getElementById('home-email').value = '';
+    document.getElementById('home-message').value = '';
+  } else {
+    document.getElementById('contact-name').value = '';
+    document.getElementById('contact-email').value = '';
+    document.getElementById('contact-subject').value = '';
+    document.getElementById('contact-message').value = '';
+  }
+  showToast('✓ Message sent! We\'ll get back to you soon.');
+}
+
+function renderMessages() {
+  const list = document.getElementById('messages-list');
+  const badge = document.getElementById('msg-badge');
+  if (!list) return;
+  badge.textContent = state.contactMessages.length;
+  if (state.contactMessages.length === 0) {
+    list.innerHTML = '<p style="color:var(--muted);font-size:.88rem;">No messages yet.</p>';
+    return;
+  }
+  list.innerHTML = state.contactMessages.map(m => `
+    <div style="border:1.5px solid var(--mid);border-radius:10px;padding:14px;margin-bottom:10px;background:var(--bg);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span style="font-weight:600;font-size:.92rem;">${m.name}</span>
+        <span style="font-size:.72rem;color:var(--muted);">${m.time} · ${m.source}</span>
+      </div>
+      ${m.email ? `<div style="font-size:.8rem;color:var(--accent);margin-bottom:4px;">📧 ${m.email}</div>` : ''}
+      ${m.subject ? `<div style="font-size:.8rem;color:var(--muted);margin-bottom:6px;">📌 ${m.subject}</div>` : ''}
+      <div style="font-size:.9rem;line-height:1.6;color:var(--ink);">${m.message}</div>
+      <button class="btn-ghost" onclick="deleteMessage(${m.id})" style="margin-top:8px;font-size:.75rem;">✕ Delete</button>
+    </div>
+  `).join('');
+}
+
+function deleteMessage(id) {
+  state.contactMessages = state.contactMessages.filter(m => m.id !== id);
+  renderMessages();
+}
+
+function clearMessages() {
+  if (state.contactMessages.length === 0) { showToast('No messages to clear.'); return; }
+  state.contactMessages = [];
+  renderMessages();
+  showToast('All messages cleared.');
+}
+
+// ═══════════════ TOAST ═══════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ═══════════════ INIT ═══════════════
+// Reset admin lock on page load
+document.getElementById('admin-lock').style.display = 'flex';
+document.getElementById('admin-dash').style.display = 'none';
+
+// Pre-fill privacy & terms editors when admin unlocks
+function prefillLegalEditors() {
+  const privWrap = document.querySelector('#privacy-page .legal-wrap');
+  const termsWrap = document.querySelector('#terms-page .legal-wrap');
+  if (privWrap) {
+    // Get content after h2 and legal-date
+    let privContent = '';
+    privWrap.childNodes.forEach(n => {
+      if (n.nodeType === 1 && !n.classList.contains('legal-date') && n.tagName !== 'H2') {
+        privContent += n.outerHTML + '\n';
+      }
+    });
+    document.getElementById('admin-privacy').value = privContent.trim();
+  }
+  if (termsWrap) {
+    let termsContent = '';
+    termsWrap.childNodes.forEach(n => {
+      if (n.nodeType === 1 && !n.classList.contains('legal-date') && n.tagName !== 'H2') {
+        termsContent += n.outerHTML + '\n';
+      }
+    });
+    document.getElementById('admin-terms').value = termsContent.trim();
+  }
+}
+</script>
+
+</body>
+</html>
